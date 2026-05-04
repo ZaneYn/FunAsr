@@ -1,6 +1,6 @@
 import os
-import soundfile as sf
 import numpy as np
+import soundfile as sf
 
 SUPPORTED_FORMATS = {".mp3", ".aac", ".wav", ".m4a", ".flac", ".ogg"}
 
@@ -43,16 +43,25 @@ def convert_to_wav(input_path: str, output_dir: str) -> str:
     basename = os.path.splitext(os.path.basename(input_path))[0]
     out_path = os.path.join(temp_dir, f"{basename}.wav")
 
-    data, sr = sf.read(input_path, dtype="float32")
-    if data.ndim == 2:
-        data = data.mean(axis=1)
-    if sr != 16000:
-        import torchaudio
-        import torch
-        waveform = torch.from_numpy(data).unsqueeze(0)
-        resampler = torchaudio.transforms.Resample(sr, 16000)
-        waveform = resampler(waveform)
-        data = waveform.squeeze(0).numpy()
+    if ext in {".mp3", ".aac", ".m4a"}:
+        import miniaudio
+        decoded = miniaudio.decode_file(
+            input_path, output_format=miniaudio.SampleFormat.FLOAT32,
+            nchannels=1, sample_rate=16000,
+        )
+        data = np.array(decoded.samples, dtype=np.float32)
+        sf.write(out_path, data, 16000)
+    else:
+        data, sr = sf.read(input_path, dtype="float32")
+        if data.ndim == 2:
+            data = data.mean(axis=1)
+        if sr != 16000:
+            import torch
+            import torchaudio
+            waveform = torch.from_numpy(data).unsqueeze(0)
+            resampler = torchaudio.transforms.Resample(sr, 16000)
+            waveform = resampler(waveform)
+            data = waveform.squeeze(0).numpy()
+        sf.write(out_path, data, 16000)
 
-    sf.write(out_path, data, 16000)
     return out_path

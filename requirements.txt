@@ -1,7 +1,9 @@
 funasr>=1.0
 torch>=1.13
 torchaudio
+torchcodec
 modelscope
 soundfile
+miniaudio
 numpy
 pytest

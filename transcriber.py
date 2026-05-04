@@ -1,4 +1,5 @@
 import os
+import numpy as np
 import soundfile as sf
 
 
@@ -75,8 +76,9 @@ class Transcriber:
         info = sf.info(wav_path)
         duration = info.duration
 
+        data, sr = sf.read(wav_path, dtype="float32")
         raw_result = self._model.generate(
-            input=wav_path,
+            input=data,
             batch_size_s=300,
         )
 

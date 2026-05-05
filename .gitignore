@@ -1,0 +1,6 @@
+output/
+voice/
+__pycache__/
+*.pyc
+ffmpeg.exe
+.env

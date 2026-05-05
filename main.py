@@ -7,7 +7,7 @@ import shutil
 
 from audio_utils import scan_audio_files, convert_to_wav
 from transcriber import Transcriber
-from output import save_json, save_text
+from output import save_json, save_text, save_single_json, save_single_text
 
 logging.basicConfig(
     level=logging.INFO,
@@ -26,12 +26,15 @@ def parse_args():
     parser.add_argument("--lang", choices=["zh", "en"], default="zh", help="Language (default: zh)")
     parser.add_argument("--no-speaker", action="store_true", help="Disable speaker diarization")
     parser.add_argument("--device", default="auto", help="Device: cuda, cpu, or auto (default: auto)")
+    parser.add_argument("--filter", default=None, help="Only process files whose name contains this string")
     return parser.parse_args()
 
 
-def run(input_path: str, output_dir: str, lang: str, enable_speaker: bool, device: str):
+def run(input_path: str, output_dir: str, lang: str, enable_speaker: bool, device: str, filter_str: str = None):
     """Main orchestration: scan -> convert -> transcribe -> output."""
     files = scan_audio_files(input_path)
+    if filter_str:
+        files = [f for f in files if filter_str in os.path.basename(f)]
     if not files:
         logger.warning("No supported audio files found in: %s", input_path)
         return
@@ -51,6 +54,8 @@ def run(input_path: str, output_dir: str, lang: str, enable_speaker: bool, devic
             result = transcriber.transcribe(wav_path)
             result["file"] = basename
             results.append(result)
+            save_single_json(result, output_dir)
+            save_single_text(result, output_dir)
             logger.info("[%d/%d] Done — %d segments, %d speaker(s)",
                         i, len(files), len(result["segments"]), len(result["speakers"]))
         except Exception as e:
@@ -77,6 +82,7 @@ def main():
         lang=args.lang,
         enable_speaker=not args.no_speaker,
         device=args.device,
+        filter_str=args.filter,
     )
 
 

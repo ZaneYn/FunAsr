@@ -1,8 +1,15 @@
 import os
+import subprocess
 import numpy as np
 import soundfile as sf
 
 SUPPORTED_FORMATS = {".mp3", ".aac", ".wav", ".m4a", ".flac", ".ogg"}
+
+
+def _find_ffmpeg() -> str:
+    """Find ffmpeg binary, return path or 'ffmpeg' if in PATH."""
+    import shutil
+    return shutil.which("ffmpeg") or "ffmpeg"
 
 
 def scan_audio_files(input_path: str) -> list[str]:
@@ -44,13 +51,13 @@ def convert_to_wav(input_path: str, output_dir: str) -> str:
     out_path = os.path.join(temp_dir, f"{basename}.wav")
 
     if ext in {".mp3", ".aac", ".m4a"}:
-        import miniaudio
-        decoded = miniaudio.decode_file(
-            input_path, output_format=miniaudio.SampleFormat.FLOAT32,
-            nchannels=1, sample_rate=16000,
-        )
-        data = np.array(decoded.samples, dtype=np.float32)
-        sf.write(out_path, data, 16000)
+        ffmpeg = _find_ffmpeg()
+        cmd = [
+            ffmpeg, "-y", "-i", input_path,
+            "-f", "wav", "-acodec", "pcm_s16le",
+            "-ar", "16000", "-ac", "1", out_path,
+        ]
+        subprocess.run(cmd, capture_output=True, check=True)
     else:
         data, sr = sf.read(input_path, dtype="float32")
         if data.ndim == 2:
